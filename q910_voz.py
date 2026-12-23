@@ -28,7 +28,7 @@ ORIGINAL = bytes.fromhex("100f0f0000272c31363b4144484c5054575a5d64")
 VALORES = {
     "restaurar": ORIGINAL,
     "baixo": ORIGINAL[:5] + b"\x27" * 15,   # 39%: menor nivel audivel da tabela original
-    "mudo": ORIGINAL[:4] + b"\x00" * 16,    # nao testado
+    "mudo": ORIGINAL[:4] + b"\x00" * 16,    # 0%: tambem silencia o aviso de bateria fraca
 }
 NOMES = {ORIGINAL: "original (100%)", VALORES["baixo"]: "baixo (39%)", VALORES["mudo"]: "mudo (0%)"}
 BACKUP = Path(__file__).resolve().parent / "backup_F23E.json"
