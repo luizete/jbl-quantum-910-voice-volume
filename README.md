@@ -9,15 +9,15 @@ The JBL Quantum 910 plays its voice prompts, such as the low battery warning, at
 You need Windows, Python 3, and the headset turned on and connected through its USB dongle. There is nothing else to install.
 
 ```powershell
-python q910_voz.py status       # show the current value
-python q910_voz.py baixo        # low: prompts at 39%
-python q910_voz.py mudo         # mute: prompts at 0%
-python q910_voz.py restaurar    # restore the original value (100%)
+python q910_voice.py status     # show the current value
+python q910_voice.py low        # prompts at 39%
+python q910_voice.py mute       # prompts at 0%
+python q910_voice.py restore    # restore the original value (100%)
 ```
 
-The command names and messages are in Portuguese. Add `--simular` to see what would be written without writing it.
+Add `--dry-run` to see what would be written without writing it.
 
-**With `mudo`, expect no audible low battery warning**, so the headset may turn off without notice. Keep an eye on the battery level in QuantumENGINE, or use `baixo` instead.
+**With `mute`, expect no audible low battery warning**, so the headset may turn off without notice. Keep an eye on the battery level in QuantumENGINE, or use `low` instead.
 
 ## Test results
 
@@ -25,8 +25,8 @@ The command names and messages are in Portuguese. Add `--simular` to see what wo
 |---|---|
 | Headset | JBL Quantum 910 Wireless (USB `0ECB:2088`), one unit |
 | Firmware | 3.3.0 |
-| `baixo` | Works. Takes effect immediately and persists after a power cycle |
-| `mudo` | Works |
+| `low` | Works. Takes effect immediately and persists after a power cycle |
+| `mute` | Works |
 | Affected sounds | All voice prompts, plus the power on and power off sounds |
 | Not tested | Bluetooth connection, other firmware versions, 910P and 910X |
 
@@ -41,7 +41,7 @@ The headset uses an Airoha AB1568 chip and stores its settings in keys called NV
 header      | 16 levels, from 0% to 100%
 ```
 
-The headset ships at level 15, which is 100%. `baixo` replaces every audible level with `0x27` (39%), the lowest one in the original table. `mudo` sets all levels to zero.
+The headset ships at level 15, which is 100%. `low` replaces every audible level with `0x27` (39%), the lowest one in the original table. `mute` sets all levels to zero.
 
 ### Protocol
 
