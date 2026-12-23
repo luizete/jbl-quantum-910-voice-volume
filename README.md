@@ -4,20 +4,51 @@ The JBL Quantum 910 plays its voice prompts, such as the low battery warning, at
 
 > **Unofficial.** Not affiliated with JBL, Harman or Airoha. It writes a setting to the headset; use it at your own risk.
 
-## Usage
+![Q910Voice window with the slider at 20%](docs/screenshot.png)
 
-You need Windows, Python 3, and the headset turned on and connected through its USB dongle. There is nothing else to install.
+## App
+
+Download **Q910Voice.exe** from the [latest release](https://github.com/luizete/jbl-quantum-910-voice-volume/releases/latest) and run it. There is nothing to install: it only uses the .NET Framework 4 that ships with Windows 10 and 11.
+
+1. Turn the headset on and connect it through its USB dongle.
+2. Move the slider. The new volume is saved to the headset when you release it.
+3. To go back to the factory setting, move the slider to 100%.
+
+The file is not digitally signed, so Windows SmartScreen may show a warning. You can also [build it yourself](#building-the-app).
+
+**At 0%, expect no audible low battery warning**, so the headset may turn off without notice. Keep an eye on the battery level in QuantumENGINE, or use a low volume instead.
+
+## Python script
+
+`q910_voice.py` does the same from the command line. It needs Windows and Python 3, with no extra packages.
 
 ```powershell
-python q910_voice.py status     # show the current value
-python q910_voice.py low        # prompts at 39%
-python q910_voice.py mute       # prompts at 0%
+python q910_voice.py status     # show the current volume
+python q910_voice.py 25         # any volume from 0 to 100
+python q910_voice.py low        # 39%, the lowest audible level in the original table
+python q910_voice.py mute       # 0%
 python q910_voice.py restore    # restore the original value (100%)
 ```
 
 Add `--dry-run` to see what would be written without writing it.
 
-**With `mute`, expect no audible low battery warning**, so the headset may turn off without notice. Keep an eye on the battery level in QuantumENGINE, or use `low` instead.
+## Building the app
+
+The source is a single C# file, and the compiler is already part of Windows, so you do not need Visual Studio or an SDK:
+
+```powershell
+git clone https://github.com/luizete/jbl-quantum-910-voice-volume
+cd jbl-quantum-910-voice-volume
+.\gui\build.cmd
+```
+
+This creates `Q910Voice.exe` in the project folder.
+
+| File | Purpose |
+|---|---|
+| `gui/Q910Voice.cs` | App source: window and headset communication |
+| `gui/app.manifest` | Visual styles, high DPI, no administrator rights |
+| `gui/build.cmd` | Runs `csc.exe` from the .NET Framework 4 folder |
 
 ## Test results
 
@@ -25,12 +56,13 @@ Add `--dry-run` to see what would be written without writing it.
 |---|---|
 | Headset | JBL Quantum 910 Wireless (USB `0ECB:2088`), one unit |
 | Firmware | 3.3.0 |
-| `low` | Works. Takes effect immediately and persists after a power cycle |
-| `mute` | Works |
+| 39% (`low`) | Works. Takes effect immediately and persists after a power cycle |
+| 0% (`mute`) | Works |
+| Other volumes | Saved and read back correctly at 20%; not judged by ear |
 | Affected sounds | All voice prompts, plus the power on and power off sounds |
 | Not tested | Bluetooth connection, other firmware versions, 910P and 910X |
 
-If the current value is not one the tool knows, it writes nothing.
+If the setting is not in the expected format, neither tool writes anything.
 
 ## How it works
 
@@ -41,7 +73,7 @@ The headset uses an Airoha AB1568 chip and stores its settings in keys called NV
 header      | 16 levels, from 0% to 100%
 ```
 
-The headset ships at level 15, which is 100%. `low` replaces every audible level with `0x27` (39%), the lowest one in the original table. `mute` sets all levels to zero.
+The headset ships at level 15, which is 100%. To change the volume, the tools set every level above the first to the chosen percentage. At 100% they write the original table back.
 
 ### Protocol
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Set the JBL Quantum 910 voice prompt volume through its USB dongle (Windows).
 
-Usage:  python q910_voice.py status|low|mute|restore [--dry-run]
+Usage:  python q910_voice.py status|low|mute|restore|0-100 [--dry-run]
 
 Changes a single headset setting: NVKEY 0xF23E (voice prompt volume).
 Does not touch the firmware. Unofficial tool, use at your own risk.
@@ -23,12 +23,28 @@ RESPONSE = 0x5B
 
 # 4 header bytes + 16 volume levels (0 to 100%)
 ORIGINAL = bytes.fromhex("100f0f0000272c31363b4144484c5054575a5d64")
-VALUES = {
-    "restore": ORIGINAL,
-    "low": ORIGINAL[:5] + b"\x27" * 15,     # 39%: lowest audible level in the original table
-    "mute": ORIGINAL[:4] + b"\x00" * 16,    # 0%: also silences the low battery warning
-}
-NAMES = {ORIGINAL: "original (100%)", VALUES["low"]: "low (39%)", VALUES["mute"]: "mute (0%)"}
+PRESETS = {"mute": 0, "low": 39, "restore": 100}
+
+
+def to_table(percent):
+    """Same level everywhere; 100 gives back the original table."""
+    return ORIGINAL if percent == 100 else ORIGINAL[:5] + bytes([percent]) * 15
+
+
+def from_table(value):
+    """Volume in percent, or None if the format is not the one we know."""
+    if len(value) != 20 or value[:4] != ORIGINAL[:4] or max(value[4:]) > 100:
+        return None
+    return value[-1]
+
+
+def parse_action(text):
+    if text == "status" or text in PRESETS:
+        return text
+    if text.isdecimal() and int(text) <= 100:
+        return int(text)
+    raise argparse.ArgumentTypeError("use status, low, mute, restore or a number from 0 to 100")
+
 
 k32 = C.WinDLL("kernel32", use_last_error=True)
 hid = C.WinDLL("hid", use_last_error=True)
@@ -134,25 +150,27 @@ class Headset:
 
 def main():
     ap = argparse.ArgumentParser(description="JBL Quantum 910 voice prompt volume")
-    ap.add_argument("action", choices=["status", "low", "mute", "restore"])
+    ap.add_argument("action", type=parse_action, help="status, low (39%%), mute (0%%), restore (100%%) or 0-100")
     ap.add_argument("--dry-run", action="store_true", help="show what would be written without writing it")
     a = ap.parse_args()
     with Headset() as headset:
         current = headset.read()
-        print("Current:", NAMES.get(current, "unknown"), current.hex())
+        volume = from_table(current)
+        print("Current:", "unknown" if volume is None else f"{volume}%", current.hex())
         if a.action == "status":
             return
-        new = VALUES[a.action]
-        if current not in NAMES:
+        percent = PRESETS.get(a.action, a.action)
+        new = to_table(percent)
+        if volume is None:
             raise SystemExit("Unexpected value (different firmware?). Nothing was written, to be safe.")
         if current == new:
             print("Already set, nothing to do.")
             return
         if a.dry_run:
-            print("Dry run, would write:", NAMES[new], new.hex())
+            print(f"Dry run, would write: {percent}%", new.hex())
             return
         headset.write(new)
-        print("Done:", NAMES[new])
+        print(f"Done: {percent}%")
 
 
 if __name__ == "__main__":
